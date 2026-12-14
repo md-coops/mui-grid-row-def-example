@@ -8,7 +8,7 @@ import {
   DataGrid,
   type GridColumnGroup,
   type GridColDef,
-  type GridColumnNode
+  type GridColumnNode,
 } from "@mui/x-data-grid";
 
 function App() {
@@ -21,94 +21,17 @@ function App() {
     field: col.id,
   }));
 
-  const columnMemberships = colums.reduce<
-    {
-      columnId: string;
-      memberships: { columnGroupId: string; quadrant: string }[];
-    }[]
-  >((acc, column) => {
-    acc.push({ columnId: column.id, memberships: [] });
-
-    columnGroups.forEach((columnGroup) => {
-      const quadrant = columnGroup.values[column.groupId];
-      const membership = acc.find(
-        (columnMembership) => columnMembership.columnId === column.id,
-      );
-      if (membership) {
-        membership.memberships.push({
-          columnGroupId: columnGroup.id,
-          quadrant,
-        });
-      }
-    });
-
-    return acc;
-  }, []);
-
-  const recursiveFindGroup = (
-    ob: GridColumnGroup[],
-    groupPathIds: string[],
-  ) => {
-    let currenGroup: GridColumnGroup | undefined;
-    currenGroup = ob.find(({ groupId }) => groupId === groupPathIds[0]);
-    groupPathIds.forEach((groupPath, idx) => {
-      if (idx === 0) return;
-      const newNestedGroup = currenGroup?.children
-        .filter((o) => "groupId" in o)
-        .find(({ groupId }) => groupId === groupPath);
-      if (!newNestedGroup) {
-        const newGroup = { groupId: groupPath, children: [] };
-        currenGroup?.children.push(newGroup);
-        currenGroup = currenGroup?.children
-          .filter((o) => "groupId" in o)
-          .find(({ groupId }) => groupId === groupPath);
-      } else {
-        currenGroup = newNestedGroup;
-      }
-    });
-
-    return currenGroup;
-  };
-
-  const gridColumnGroups: GridColumnGroup[] = columnMemberships.reduce<
-    GridColumnGroup[]
-  >((acc, memberships) => {
-    const columnId = memberships.columnId;
-
-    memberships.memberships?.forEach((membership, idx) => {
-      const membershipPathRelations = memberships.memberships
-        .slice(0, idx + 1)
-        .map(({ quadrant }) => quadrant);
-      const isLeafMembership = idx === memberships.memberships.length - 1;
-
-      console.log({ membershipPathRelations });
-
-      let group = recursiveFindGroup(acc, membershipPathRelations);
-
-      if (!group) {
-        group = { groupId: membership.quadrant, children: [] };
-        acc.push(group);
-      }
-
-      if (isLeafMembership) {
-        group.children.push({ field: columnId });
-      }
-    });
-
-    return acc;
-  }, []);
-
-  console.log({ gridColumnGroups });
-
   const toColumnGroupingModel = (
-    columns: (typeof response)['columns'],
-    columnGroups: (typeof response)["columnGroups"],
+    columns: typeof response.columns,
+    columnGroups: typeof response.columnGroups,
   ): GridColumnGroup[] => {
-    const model: GridColumnNode[] = [];
+    const model: GridColumnGroup[] = [];
 
     for (const column of columns) {
-      const path = columnGroups.map((level) => level.values[column.groupId]);
-conosle.log(path)
+      const path = columnGroups
+        .map((level) => level.values[column.groupId])
+        .filter(Boolean);
+      console.log(path);
       const leafChildren = path.reduce<GridColumnNode[]>(
         (siblings, headerName, depth) => {
           const groupId = path.slice(0, depth + 1).join("/");
@@ -131,8 +54,10 @@ conosle.log(path)
       leafChildren.push({ field: column.id });
     }
 
-    return model as GridColumnGroup[];
+    return model;
   };
+
+  const gridColumnGroups = toColumnGroupingModel(colums, columnGroups);
 
   return (
     <>
