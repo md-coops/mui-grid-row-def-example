@@ -1,4 +1,10 @@
-export const response = {
+type GroupId = "DATETIME" | "INFO";
+
+export const response: {
+  columns: { id: string; groupId: GroupId }[];
+  rows:  Record<string, string>[];
+  columnGroups: { id: string; values: Record<GroupId, string> }[];
+} = {
   columns: [
     {
       id: "month",
@@ -27,22 +33,21 @@ export const response = {
   ],
   rows: [
     {
-      values: {
-        age: 28,
-        fname: "Morgan",
-        lname: "Cooper",
-        day: "3",
-        year: "1998",
-        month: "July",
-      },
+      id: "24323",
+      age: "28",
+      fname: "Morgan",
+      lname: "Cooper",
+      day: "3",
+      year: "1998",
+      month: "July",
     },
   ],
-  columGroups: [
+  columnGroups: [
     {
       id: "ORGANISATION",
       values: {
-        DATETIME: "KAI",
-        INFO: "KAI",
+        DATETIME: "KAI Consulting",
+        INFO: "KAI Consulting",
       },
     },
     {
@@ -54,3 +59,19 @@ export const response = {
     },
   ],
 };
+
+const target = [
+  {
+    groupId: "KAI Consulting",
+    children: [
+      {
+        groupId: "Personal Information",
+        children: [{ field: "fname" }, { field: "lname" }, { field: "age" }],
+      },
+      {
+        groupId: "Date of Birth",
+        children: [{ field: "month" }, { field: "year" }, { field: "day" }],
+      },
+    ],
+  },
+];
